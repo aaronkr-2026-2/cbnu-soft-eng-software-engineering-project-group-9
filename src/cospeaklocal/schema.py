@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
-import json
+
 import numpy as np
 
 POSE_LANDMARKS = 33
@@ -20,11 +21,14 @@ def to_holistic_layout(poses: np.ndarray) -> np.ndarray:
     if x.shape[1] == LANDMARK_COUNT:
         return x
     if x.shape[1] != LEGACY_LANDMARK_COUNT:
-        raise ValueError(f"expected {LEGACY_LANDMARK_COUNT} or {LANDMARK_COUNT} landmarks, got {x.shape}")
+        raise ValueError(
+            f"expected {LEGACY_LANDMARK_COUNT} or {LANDMARK_COUNT} landmarks, got {x.shape}"
+        )
     out = np.full((len(x), LANDMARK_COUNT, 3), np.nan, dtype=np.float32)
     out[:, :POSE_LANDMARKS] = x[:, :POSE_LANDMARKS]
-    out[:, POSE_LANDMARKS + FACE_LANDMARKS:] = x[:, POSE_LANDMARKS:]
+    out[:, POSE_LANDMARKS + FACE_LANDMARKS :] = x[:, POSE_LANDMARKS:]
     return out
+
 
 @dataclass
 class MotionClip:
@@ -39,8 +43,14 @@ class MotionClip:
     quality: dict | None = None
 
     def validate(self) -> None:
-        if self.poses.ndim != 3 or self.poses.shape[2] != 3 or self.poses.shape[1] not in {LEGACY_LANDMARK_COUNT, LANDMARK_COUNT}:
-            raise ValueError(f"poses must be [T,{LEGACY_LANDMARK_COUNT}|{LANDMARK_COUNT},3], got {self.poses.shape}")
+        if (
+            self.poses.ndim != 3
+            or self.poses.shape[2] != 3
+            or self.poses.shape[1] not in {LEGACY_LANDMARK_COUNT, LANDMARK_COUNT}
+        ):
+            raise ValueError(
+                f"poses must be [T,{LEGACY_LANDMARK_COUNT}|{LANDMARK_COUNT},3], got {self.poses.shape}"
+            )
         if len(self.poses) == 0:
             raise ValueError("motion clip must contain at least one frame")
         if self.fps <= 0:
@@ -60,7 +70,9 @@ class MotionClip:
             "gesture_type": self.gesture_type,
             "quality": self.quality,
         }
-        np.savez_compressed(path, poses=self.poses.astype(np.float32), meta=json.dumps(meta))
+        np.savez_compressed(
+            path, poses=self.poses.astype(np.float32), meta=json.dumps(meta)
+        )
 
     @classmethod
     def load_npz(cls, path: str | Path) -> "MotionClip":

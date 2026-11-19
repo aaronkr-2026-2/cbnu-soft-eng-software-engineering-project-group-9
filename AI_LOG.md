@@ -80,3 +80,15 @@ Every time you update your project, please make a note of what you did in the `A
 **What testing caught:** The browser search field could consume Escape; explicit handling now closes the sidebar. Keyboard focus is kept inside the open sidebar.
 
 **Validation:** 32 Python tests, 3 JavaScript tests, and browser checks at desktop and mobile widths pass.
+
+## Formatting, linting, and dead-code cleanup — 19 November 2026
+
+**Tool used:** Codex
+
+**Request:** Add formatters/linters and delete unused code.
+
+**Changes:** Added Ruff for Python, Prettier and ESLint for web code, and GitHub Actions quality checks. Extracted inline JavaScript into app.js so ESLint checks the renderer too. Removed unused imports, renderer variables, and the inactive body-retargeting function with its dedicated test.
+
+**What I preserved:** Pose assets, active retrieval utilities, and unrelated local edits.
+
+**Validation:** 31 Python tests, 3 JavaScript tests, formatting/lint checks, and desktop/mobile browser smoke checks pass. The browser test fixture was updated to serve app.js after extraction.

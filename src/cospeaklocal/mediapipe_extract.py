@@ -42,7 +42,12 @@ def _extract_with_pose_format(
     # scaling turns normal camera/tracker variation into visible limb warping.
     pose.normalize(scale_factor=1.0)
     compact = pose.get_components(
-        ["POSE_LANDMARKS", "FACE_LANDMARKS", "LEFT_HAND_LANDMARKS", "RIGHT_HAND_LANDMARKS"]
+        [
+            "POSE_LANDMARKS",
+            "FACE_LANDMARKS",
+            "LEFT_HAND_LANDMARKS",
+            "RIGHT_HAND_LANDMARKS",
+        ]
     )
     data = np.ma.filled(compact.body.data[:, 0], np.nan).astype(np.float32)
     confidence = np.asarray(compact.body.confidence[:, 0], dtype=np.float32)
@@ -99,7 +104,9 @@ def extract_video(
         raise RuntimeError(f"no frames extracted from {video_path}")
 
     fps = float(min(target_fps, src_fps))
-    arr, confidence = _extract_with_pose_format(frames, fps=fps, width=width, height=height)
+    arr, confidence = _extract_with_pose_format(
+        frames, fps=fps, width=width, height=height
+    )
     pose_seen = np.any(confidence[:, :33] > 0.0, axis=1)
     left_seen = np.any(confidence[:, 501:522] > 0.0, axis=1)
     right_seen = np.any(confidence[:, 522:543] > 0.0, axis=1)

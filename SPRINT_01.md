@@ -60,6 +60,8 @@ Pose-repair follow-up: 32 Python tests and 2 JavaScript tests pass, including a 
 
 ## Definition of done
 
+Maintenance follow-up — 19 November 2026: added Ruff, Prettier, ESLint, and automated quality checks. Removed unused retargeting code and legacy renderer variables while retaining the actively tested offline retrieval pipeline. Validation: 31 Python tests, 3 JavaScript tests, and desktop/mobile sidebar browser checks pass. One test was removed with its unused retargeting function.
+
 Sidebar follow-up (12 November 2026): 32 Python tests, 3 JavaScript interaction tests, and desktop/mobile browser smoke checks pass locally. No pose data changed in this UI update.
 
 - [x] Implementation is committed and pushed.

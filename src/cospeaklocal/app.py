@@ -1,25 +1,33 @@
 from __future__ import annotations
+
 import importlib.util
 import os
-from pathlib import Path
 import tempfile
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from pathlib import Path
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
+
+from .normalize import repair_hand_tracks
+from .render import pose_to_jsonable
 from .sign_dictionary import SignDictionary, normalize_words
 from .speech import transcribe_local
 from .stitch import smooth_sequence, stitch_sequences
-from .render import pose_to_jsonable
-from .normalize import repair_hand_tracks
 
 ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / "web"
 DEPLOY_SIGN_INDEX = ROOT / "demo_data/asl_dictionary.json"
 LOCAL_SIGN_INDEX = ROOT / "data/index/asl_dictionary.json"
 DEFAULT_SIGN_INDEX = Path(
-    os.getenv("COSPEAK_SIGN_INDEX", DEPLOY_SIGN_INDEX if DEPLOY_SIGN_INDEX.exists() else LOCAL_SIGN_INDEX)
+    os.getenv(
+        "COSPEAK_SIGN_INDEX",
+        DEPLOY_SIGN_INDEX if DEPLOY_SIGN_INDEX.exists() else LOCAL_SIGN_INDEX,
+    )
 )
 IS_VERCEL = bool(os.getenv("VERCEL"))
-MAX_RESPONSE_FRAMES = int(os.getenv("COSPEAK_MAX_FRAMES", "360" if IS_VERCEL else "500"))
+MAX_RESPONSE_FRAMES = int(
+    os.getenv("COSPEAK_MAX_FRAMES", "360" if IS_VERCEL else "500")
+)
 MAX_TEXT_CHARS = int(os.getenv("COSPEAK_MAX_TEXT_CHARS", "600"))
 MAX_TEXT_WORDS = int(os.getenv("COSPEAK_MAX_TEXT_WORDS", "24"))
 
@@ -41,15 +49,21 @@ def generate(text: str) -> dict:
     if not text:
         raise HTTPException(400, "English text is required")
     if len(text) > MAX_TEXT_CHARS:
-        raise HTTPException(413, f"Text is limited to {MAX_TEXT_CHARS} characters in the demo")
+        raise HTTPException(
+            413, f"Text is limited to {MAX_TEXT_CHARS} characters in the demo"
+        )
     words = normalize_words(text)
     if len(words) > MAX_TEXT_WORDS:
-        raise HTTPException(413, f"Text is limited to {MAX_TEXT_WORDS} words in the demo")
+        raise HTTPException(
+            413, f"Text is limited to {MAX_TEXT_WORDS} words in the demo"
+        )
 
     planner = sign_dictionary()
     plan = planner.plan(text)
     clips = planner.clips_for_plan(plan)
-    seq = smooth_sequence(stitch_sequences([c.poses for c in clips], transition_frames=3))
+    seq = smooth_sequence(
+        stitch_sequences([c.poses for c in clips], transition_frames=3)
+    )
     # A final guard also covers old bundles and boundary/smoothing artifacts.
     seq = repair_hand_tracks(seq, max_gap=0)
     matches = []
@@ -58,22 +72,39 @@ def generate(text: str) -> dict:
         if m.meta is None:
             if m.mode == "unknown":
                 unknown.append(m.surface)
-            matches.append({
-                "chunk": m.surface, "surface": m.surface, "mode": m.mode,
-                "gloss": None, "score": 0.0, "clip_id": None,
-                "gesture_type": "Function word" if m.mode == "function_word" else "Unknown",
-            })
+            matches.append(
+                {
+                    "chunk": m.surface,
+                    "surface": m.surface,
+                    "mode": m.mode,
+                    "gloss": None,
+                    "score": 0.0,
+                    "clip_id": None,
+                    "gesture_type": "Function word"
+                    if m.mode == "function_word"
+                    else "Unknown",
+                }
+            )
         else:
-            matches.append({
-                "chunk": m.surface, "surface": m.surface, "mode": "isolated_sign",
-                "gloss": m.gloss, "score": 1.0, "clip_id": m.meta.get("clip_id"),
-                "gesture_type": "ASL", "quality": m.meta.get("quality"),
-            })
+            matches.append(
+                {
+                    "chunk": m.surface,
+                    "surface": m.surface,
+                    "mode": "isolated_sign",
+                    "gloss": m.gloss,
+                    "score": 1.0,
+                    "clip_id": m.meta.get("clip_id"),
+                    "gesture_type": "ASL",
+                    "quality": m.meta.get("quality"),
+                }
+            )
     return {
         "text": text,
         "mode": "isolated_asl_dictionary",
         "fps": clips[0].fps if clips else 25.0,
-        "frames": pose_to_jsonable(seq, max_frames=MAX_RESPONSE_FRAMES) if len(seq) else [],
+        "frames": pose_to_jsonable(seq, max_frames=MAX_RESPONSE_FRAMES)
+        if len(seq)
+        else [],
         "clips": [c.clip_id for c in clips],
         "matches": matches,
         "unknown": unknown,

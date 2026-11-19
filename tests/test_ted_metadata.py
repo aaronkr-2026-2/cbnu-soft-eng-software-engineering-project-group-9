@@ -1,11 +1,13 @@
 import io
 import pickle
+
 import pytest
+
 from cospeaklocal.safe_pickle import RestrictedNumpyUnpickler
 
 
 def test_restricted_pickle_rejects_arbitrary_globals():
-    payload=pickle.dumps(eval, protocol=3)
+    payload = pickle.dumps(eval, protocol=3)
     with pytest.raises(pickle.UnpicklingError):
         RestrictedNumpyUnpickler(io.BytesIO(payload)).load()
 

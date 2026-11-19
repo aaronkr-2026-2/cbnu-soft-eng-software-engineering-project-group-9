@@ -1,9 +1,11 @@
 from __future__ import annotations
-from pathlib import Path
+
 import hashlib
 import json
 import math
 import re
+from pathlib import Path
+
 from .library import features
 from .schema import MotionClip
 
@@ -14,12 +16,28 @@ _WORD_RE = re.compile(r"[a-z]+(?:['’][a-z]+)?", flags=re.I)
 # Explicit common-conversation intent layer. This is reported as intent routing,
 # never disguised as a semantic retrieval hit.
 _INTENT_PATTERNS = {
-    "greeting": re.compile(r"^(?:(?:hi|hello|hey|hiya)(?:\s+(?:there|everyone|everybody))?|welcome|good\s+(?:morning|afternoon|evening)|nice\s+to\s+meet\s+you|how\s+are\s+you|how['’]?s\s+it\s+going|what['’]?s\s+up)$", re.I),
-    "farewell": re.compile(r"^(?:bye|goodbye|see\s+you|see\s+ya|take\s+care|have\s+a\s+good\s+(?:day|night))$", re.I),
-    "thanks": re.compile(r"^(?:thanks|thank\s+you|thanks\s+a\s+lot|many\s+thanks|appreciate\s+it)$", re.I),
-    "agreement": re.compile(r"^(?:yes|yeah|yep|yup|agreed|exactly|correct|absolutely|okay|ok|sure|of\s+course|sounds\s+good)$", re.I),
-    "response": re.compile(r"^(?:no|nope|not\s+really|maybe|perhaps|i\s+don['’]?t\s+know)$", re.I),
-    "request": re.compile(r"^(?:please\s+)?(?:continue|go\s+on|keep\s+going|tell\s+me(?:\s+more)?|show\s+me(?:\s+.+)?|explain(?:\s+this|\s+that|\s+it)?)$", re.I),
+    "greeting": re.compile(
+        r"^(?:(?:hi|hello|hey|hiya)(?:\s+(?:there|everyone|everybody))?|welcome|good\s+(?:morning|afternoon|evening)|nice\s+to\s+meet\s+you|how\s+are\s+you|how['’]?s\s+it\s+going|what['’]?s\s+up)$",
+        re.I,
+    ),
+    "farewell": re.compile(
+        r"^(?:bye|goodbye|see\s+you|see\s+ya|take\s+care|have\s+a\s+good\s+(?:day|night))$",
+        re.I,
+    ),
+    "thanks": re.compile(
+        r"^(?:thanks|thank\s+you|thanks\s+a\s+lot|many\s+thanks|appreciate\s+it)$", re.I
+    ),
+    "agreement": re.compile(
+        r"^(?:yes|yeah|yep|yup|agreed|exactly|correct|absolutely|okay|ok|sure|of\s+course|sounds\s+good)$",
+        re.I,
+    ),
+    "response": re.compile(
+        r"^(?:no|nope|not\s+really|maybe|perhaps|i\s+don['’]?t\s+know)$", re.I
+    ),
+    "request": re.compile(
+        r"^(?:please\s+)?(?:continue|go\s+on|keep\s+going|tell\s+me(?:\s+more)?|show\s+me(?:\s+.+)?|explain(?:\s+this|\s+that|\s+it)?)$",
+        re.I,
+    ),
 }
 _INTENT_CLIPS = {
     "greeting": "0iIh5YYDR2o_30_0",
@@ -59,9 +77,12 @@ class Retriever:
 
     def _query_vector(self, text: str) -> dict[str, float]:
         counts = features(text)
-        v = {term: float((1.0 + math.log(count)) * self.idf[term])
-             for term, count in counts.items() if term in self.idf}
-        norm = math.sqrt(sum(x*x for x in v.values())) or 1.0
+        v = {
+            term: float((1.0 + math.log(count)) * self.idf[term])
+            for term, count in counts.items()
+            if term in self.idf
+        }
+        norm = math.sqrt(sum(x * x for x in v.values())) or 1.0
         return {k: x / norm for k, x in v.items()}
 
     def search(self, text: str, k: int = 3) -> list[tuple[float, dict]]:
@@ -71,7 +92,7 @@ class Retriever:
             score = sum(weight * d.get(term, 0.0) for term, weight in q.items())
             scored.append((float(score), self.meta[i]))
         scored.sort(key=lambda x: x[0], reverse=True)
-        return scored[:max(1, min(k, len(scored)))]
+        return scored[: max(1, min(k, len(scored)))]
 
     def _intent_for(self, chunk: str) -> str | None:
         cleaned = " ".join(_WORD_RE.findall(chunk.lower()))
@@ -79,8 +100,27 @@ class Retriever:
             if pattern.fullmatch(cleaned):
                 return name
         words = cleaned.split()
-        question_leads = {"who", "what", "when", "where", "why", "how", "can", "could", "would", "should", "do", "does", "is", "are"}
-        if words and len(words) <= 8 and (chunk.strip().endswith("?") or words[0] in question_leads):
+        question_leads = {
+            "who",
+            "what",
+            "when",
+            "where",
+            "why",
+            "how",
+            "can",
+            "could",
+            "would",
+            "should",
+            "do",
+            "does",
+            "is",
+            "are",
+        }
+        if (
+            words
+            and len(words) <= 8
+            and (chunk.strip().endswith("?") or words[0] in question_leads)
+        ):
             return "question"
         return None
 
@@ -93,7 +133,9 @@ class Retriever:
         return self._fallback_meta(intent)
 
     def _fallback_meta(self, chunk: str) -> dict:
-        beats = [m for m in self.meta if str(m.get("gesture_type") or "").lower() == "beat"]
+        beats = [
+            m for m in self.meta if str(m.get("gesture_type") or "").lower() == "beat"
+        ]
         candidates = beats or self.meta
         if not candidates:
             raise RuntimeError("empty motion index")
@@ -102,7 +144,7 @@ class Retriever:
         return candidates[idx]
 
     def plan_for_text(self, text: str) -> list[dict]:
-        plan=[]
+        plan = []
         for chunk in self.chunks(text):
             intent = self._intent_for(chunk)
             if intent is not None:
@@ -110,16 +152,31 @@ class Retriever:
                 score = 1.0
                 mode = "intent"
             else:
-                hits=self.search(chunk,k=1)
-                score,meta=hits[0]
+                hits = self.search(chunk, k=1)
+                score, meta = hits[0]
                 if score >= self.lexical_threshold:
-                    mode="lexical"
+                    mode = "lexical"
                 else:
-                    meta=self._fallback_meta(chunk)
-                    score=0.0
-                    mode="beat_fallback" if str(meta.get("gesture_type") or "").lower()=="beat" else "library_fallback"
-            plan.append({"chunk":chunk,"score":float(score),"mode":mode,"intent":intent,"meta":meta})
+                    meta = self._fallback_meta(chunk)
+                    score = 0.0
+                    mode = (
+                        "beat_fallback"
+                        if str(meta.get("gesture_type") or "").lower() == "beat"
+                        else "library_fallback"
+                    )
+            plan.append(
+                {
+                    "chunk": chunk,
+                    "score": float(score),
+                    "mode": mode,
+                    "intent": intent,
+                    "meta": meta,
+                }
+            )
         return plan
 
     def motion_for_text(self, text: str) -> list[MotionClip]:
-        return [MotionClip.load_npz(step["meta"]["path"]) for step in self.plan_for_text(text)]
+        return [
+            MotionClip.load_npz(step["meta"]["path"])
+            for step in self.plan_for_text(text)
+        ]

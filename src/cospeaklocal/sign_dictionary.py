@@ -1,14 +1,32 @@
 from __future__ import annotations
-from dataclasses import dataclass
-from pathlib import Path
+
 import json
 import re
+from dataclasses import dataclass
+from pathlib import Path
+
 from .schema import MotionClip
 
 _WORD_RE = re.compile(r"[a-z]+(?:['’][a-z]+)?", re.I)
 
 # Small transparent aliases only; no semantic model is pretending to translate.
-SKIP_WORDS = {"a","an","the","am","are","is","was","were","be","been","being","of","to","for","and"}
+SKIP_WORDS = {
+    "a",
+    "an",
+    "the",
+    "am",
+    "are",
+    "is",
+    "was",
+    "were",
+    "be",
+    "been",
+    "being",
+    "of",
+    "to",
+    "for",
+    "and",
+}
 
 ALIASES = {
     "hi": "hello",
@@ -66,7 +84,7 @@ class SignDictionary:
             max_n = min(self.max_gloss_words, len(words) - i)
             # First try literal longest match.
             for n in range(max_n, 0, -1):
-                surface = " ".join(words[i:i+n])
+                surface = " ".join(words[i : i + n])
                 gloss = ALIASES.get(surface, surface)
                 if gloss in self.by_gloss:
                     matched = (n, surface, gloss, self.by_gloss[gloss])
@@ -84,7 +102,9 @@ class SignDictionary:
             # One-word alias may expand to a multiword gloss, e.g. thanks -> thank you.
             gloss = ALIASES.get(surface)
             if gloss and gloss in self.by_gloss:
-                plan.append(SignMatch(surface, gloss, self.by_gloss[gloss], "isolated_sign"))
+                plan.append(
+                    SignMatch(surface, gloss, self.by_gloss[gloss], "isolated_sign")
+                )
             else:
                 plan.append(SignMatch(surface, None, None, "unknown"))
             i += 1

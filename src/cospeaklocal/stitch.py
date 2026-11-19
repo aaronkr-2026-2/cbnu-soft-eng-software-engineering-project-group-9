@@ -1,5 +1,7 @@
 from __future__ import annotations
+
 import numpy as np
+
 from .schema import to_holistic_layout
 
 
@@ -30,13 +32,18 @@ def smooth_sequence(sequence: np.ndarray) -> np.ndarray:
             run = x[start:end, landmark]
             padded = np.pad(run, ((2, 2), (0, 0)), mode="edge")
             x[start:end, landmark] = np.stack(
-                [np.convolve(padded[:, axis], kernel, mode="valid") for axis in range(3)],
+                [
+                    np.convolve(padded[:, axis], kernel, mode="valid")
+                    for axis in range(3)
+                ],
                 axis=1,
             )
     return x
 
 
-def _boundary_pair(previous: np.ndarray, following: np.ndarray, window: int) -> tuple[int, int]:
+def _boundary_pair(
+    previous: np.ndarray, following: np.ndarray, window: int
+) -> tuple[int, int]:
     """Choose the most compatible frames near an isolated-sign boundary.
 
     Isolated signs often include lead-in and follow-through. Joining literal
@@ -64,7 +71,9 @@ def _boundary_pair(previous: np.ndarray, following: np.ndarray, window: int) -> 
     return best_i, best_j
 
 
-def stitch_sequences(sequences: list[np.ndarray], transition_frames: int = 3) -> np.ndarray:
+def stitch_sequences(
+    sequences: list[np.ndarray], transition_frames: int = 3
+) -> np.ndarray:
     """Join isolated signs with a short, boundary-aware eased transition."""
     seqs = [to_holistic_layout(s) for s in sequences if len(s)]
     if not seqs:
@@ -78,7 +87,9 @@ def stitch_sequences(sequences: list[np.ndarray], transition_frames: int = 3) ->
             nxt = nxt[first:]
             a = out[-1]
             b = nxt[0]
-            alpha = _smoothstep(np.linspace(0.0, 1.0, n + 2, dtype=np.float32)[1:-1])[:, None, None]
+            alpha = _smoothstep(np.linspace(0.0, 1.0, n + 2, dtype=np.float32)[1:-1])[
+                :, None, None
+            ]
             bridge = (1.0 - alpha) * a[None] + alpha * b[None]
             out = np.concatenate([out, bridge, nxt], axis=0)
         else:

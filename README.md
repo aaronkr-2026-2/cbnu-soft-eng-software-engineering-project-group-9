@@ -10,6 +10,18 @@ Semantic retrieval remains planned. Detached-hand handling has been corrected, t
 
 Speech input uses browser speech recognition; local audio transcription is available with faster-whisper.
 
+## Development checks
+
+Use Python 3.12 and Node.js 24. Install tooling with `python -m pip install -e ".[dev]"` and `npm ci`.
+
+- Python lint: `ruff check app.py src scripts tests docs/draw_diagrams.py`
+- Python format: `ruff format app.py src scripts tests docs/draw_diagrams.py` (add `--check` to verify only)
+- Web lint: `npm run lint`
+- Web format: `npm run format` / `npm run format:check`
+- Tests: `python -m pytest -q` and `npm test`
+
+GitHub Actions runs lint, formatting checks, and tests on pushes and pull requests. Frontend tooling is development-only; the website still uses vanilla JavaScript without a build step.
+
 ## Documentation
 
 - [Software architecture and diagrams](docs/architecture.md)
