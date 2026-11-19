@@ -1,0 +1,16 @@
+{
+  "name": "cospeaklocal-web-tools",
+  "private": true,
+  "scripts": {
+    "lint": "eslint web/*.js tests/*.cjs",
+    "format": "prettier --write web tests/*.cjs package.json eslint.config.mjs",
+    "format:check": "prettier --check web tests/*.cjs package.json eslint.config.mjs",
+    "test": "node --test tests/test_dictionary_ui.cjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.15.0",
+    "globals": "17.14.0",
+    "prettier": "3.10.1"
+  }
+}
